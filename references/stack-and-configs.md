@@ -211,12 +211,31 @@ Integration tests (real Postgres) live behind a separate `test:integration` scri
 
 ## `apps/web/next.config.mjs`
 ```js
+import { config as loadEnv } from 'dotenv'
+import withSerwistInit from '@serwist/next'
+
+// The monorepo's single .env lives at the repo root; Next only auto-loads .env* from
+// the app dir, so load the root one explicitly (mirrors prisma.config.ts). No-ops on
+// Vercel/prod (no root file), where real platform env vars take over.
+loadEnv({ path: '../../.env' })
+
+const withSerwist = withSerwistInit({
+  swSrc: 'src/app/sw.ts',
+  swDest: 'public/sw.js',
+  disable: process.env.NODE_ENV === 'development',
+})
+
 const nextConfig = {
   transpilePackages: [
     '@<slug>/ui', '@<slug>/i18n', '@<slug>/domain', '@<slug>/application', '@<slug>/infrastructure',
   ],
   typedRoutes: true,
-  serverExternalPackages: ['@prisma/client', 'prisma'],
+  // Keep Prisma AND its driver/adapter out of the webpack bundle, else the driver breaks at runtime.
+  serverExternalPackages: [
+    '@prisma/client', 'prisma',
+    '@prisma/adapter-neon', '@neondatabase/serverless',
+    '@prisma/adapter-pg', 'pg',
+  ],
   async headers() {
     return [{
       source: '/(.*)',
@@ -229,9 +248,18 @@ const nextConfig = {
     }]
   },
 }
-export default nextConfig
+export default withSerwist(nextConfig)
 ```
-Add a CSP header for production. If native modules are used (`@node-rs/argon2`), add them to `serverExternalPackages`. PWA via `@serwist/next` wraps the export.
+- **Add `dotenv` as a devDependency of `apps/web`** (pnpm is strict — it won't resolve a transitive one). Without the root-`.env` load, `getServerEnv()` throws a ZodError with every var `undefined` on the first request.
+- **Beware Next.js dev's misleading error.** When a route throws (e.g. that ZodError), Next 16's dev logger can crash with `TypeError: Cannot set property message of [object Object] which has only a getter`, surfacing as an `unhandledRejection` + empty-body 500 that MASKS the real error. If you see it, wrap the route in a manual `try/catch` and log `err.stack` to reveal the true cause.
+- Add a CSP header for production. If native modules are used (`@node-rs/argon2`), add them to `serverExternalPackages` too.
+
+### `apps/web` scripts — Serwist needs `--webpack`
+Next.js 16 defaults `next dev`/`next build` to Turbopack. The `@serwist/next` PWA plugin injects a webpack config, so Turbopack errors ("using Turbopack, with a `webpack` config and no `turbopack` config") and the process exits. Pin both scripts to webpack so dev matches build:
+```json
+"dev": "next dev --webpack",
+"build": "next build --webpack",
+```
 
 ## `apps/web/postcss.config.mjs`
 ```js

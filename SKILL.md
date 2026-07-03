@@ -14,13 +14,15 @@ Bootstrap a new project the way Gabriel builds them. This skill encodes the arch
 - Clean architecture with a strict dependency rule: `domain ← application ← infrastructure ← apps/web`. Inner layers never import outer layers.
 - TypeScript strict everywhere. No `any` without a justified reason.
 - **No comments in code.** Names, types, and tests document intent. Reserve a rare comment only for non-obvious "why", never "what".
-- All imports use path aliases: `@/` inside a package/app, `@scope/<pkg>` across packages. Never `../../..`.
+- **Path aliases everywhere — never relative imports (`./`, `../`) for intra-package modules.** Each app uses `@/*` -> its own `./src/*`. Each shared package uses its OWN alias `@<pkg>/*` -> its `./src/*` (e.g. `@domain/*`, `@application/*`, `@infra/*`, `@i18n/*`) — a shared `@/` cannot be reused across packages because they ship raw source and are transpiled in the consumer's context, so the consumer's `@/` would shadow the package's. Cross-package imports use `@scope/<pkg>`. **Caveat (raw-source packages):** because packages ship raw source, every consumer (app or package) must declare in its own `tsconfig.paths` the alias of EVERY package it transitively loads (e.g. `apps/web` declares `@domain/*`, `@application/*`, `@infra/*`, `@i18n/*`; `infrastructure` declares `@infra/*` + `@application/*` + `@domain/*`). Each package/app also needs `vite-tsconfig-paths` in its `vitest.config.ts` so tests resolve the aliases (`tsx` and Next resolve them from tsconfig automatically). See `references/architecture-and-conventions.md` -> "Path aliases".
+- **One folder per React component**, named after it (PascalCase). The component is `<Name>Component.tsx`; split types/styles/logic into sibling `<Name>Component.types.ts` / `.styles.ts` / `.rules.ts` and colocate `<Name>Component.test.tsx`. Never flat files in one folder, never component + types + styles mixed in a single file. See `references/architecture-and-conventions.md` → "Component file structure".
 - Named exports only (default export only for Next.js pages/route segments).
 - Validation at every boundary with **Zod**. Types are inferred from schemas.
 - Multi-tenancy by column (`organizationId`/`companyId`) enforced in the repository layer.
 - Tests colocated with source. **95% coverage gate** (lines, functions, branches, statements). Use cases tested with in-memory fakes, not mocks of the DB.
 - Resend for email (with a console fallback for local dev).
 - Prisma + `@prisma/adapter-neon` + `@neondatabase/serverless` for the database (Neon Postgres).
+- **Complete docs from day one.** Every project ships a root `CLAUDE.md` (agent-facing guide) and a `docs/` folder. Docs are thorough enough that an agent is productive without spelunking the code: the product and pipeline, the architecture (layers + dependency rule), the conventions (imports, components, testing, git), how to run, how to deploy, the env vars, and the non-obvious gotchas. Treat docs as a first-class deliverable and keep them updated as the project evolves. See `references/architecture-and-conventions.md` -> "Project documentation".
 
 ## Workflow
 
@@ -56,12 +58,14 @@ Read the reference files as needed (they hold the exact, copy-pasteable patterns
 6. **`apps/web`**: Next.js App Router, `src/server/container.ts` (composition root), `src/server/api/` (respond, errors, authenticate, rate-limit), versioned routes under `app/api/v1/`, React Query hooks in `src/lib/api/`, env parsing in `src/env.ts`. → `references/code-templates.md`
 7. **`packages/i18n`** (always) — typed catalogs for every locale (≥2) + Accept-Language detection + `getMessages(locale)`; wire the app's locale provider. **`packages/ui`** if the project needs a shared design system. **PWA** (always) — `@serwist/next` service worker, `manifest.webmanifest`, icons, offline fallback.
 8. **Tooling**: `simple-git-hooks` (pre-push: `pnpm check`), `lint-staged`, `commitlint`, and `.github/workflows/ci.yml` (lint, typecheck, format, coverage, build, audit; integration + e2e jobs with a Postgres service). → `references/testing.md`
+9. **Docs** (first-class, not an afterthought): a root `CLAUDE.md` (agent-facing guide) and a `docs/` folder with at least `architecture.md`, `conventions.md`, and `deployment.md` (add `docs/design/` when there is a design reference). Link them from the `README.md`. Cover the product/pipeline, the layers + dependency rule, the conventions (imports, components, testing, git), how to run, how to deploy, the env vars, and the non-obvious gotchas. → `references/architecture-and-conventions.md` → "Project documentation".
 
 Build at least ONE complete vertical slice (entity → use case → port → Prisma repo → API route → React Query hook → tests at every layer) so the project is provably working and sets the pattern for everything else.
 
 ### 4. Verify
 - `pnpm install`
 - `pnpm check` (lint + typecheck + format:check + test:coverage) must pass, with coverage ≥ 95% on the scaffolded code.
+- Confirm the docs exist and are accurate: `CLAUDE.md` + `docs/` are present, link from the README, and match what was actually scaffolded.
 - Report exactly what was created and what the next steps are (e.g. provision Neon DB, set `.env`, run `pnpm db:migrate`).
 
 ## Reference files
