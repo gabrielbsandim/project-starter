@@ -9,12 +9,12 @@ Bootstrap a new project the way Gabriel builds them. This skill encodes the arch
 
 **Non-negotiables** (apply to every project, every layer):
 - **Everything in English.** All code, identifiers, file names, docs, READMEs, commit messages, and any user-facing default strings are written in English. Localized copy lives in the i18n catalogs, never hardcoded.
-- **i18n is always included.** Every project ships the `i18n` package with typed message catalogs and locale detection from day one (default locales `en` + `pt-BR`; never fewer than two). No user-facing string is hardcoded — it goes through `getMessages(locale)`.
+- **i18n is always included.** Every project ships the `i18n` package with typed message catalogs and locale detection from day one (default locales `en` + `pt-BR`; never fewer than two). No user-facing string is hardcoded: it goes through `getMessages(locale)`.
 - **PWA is always included.** Every web app is a PWA: service worker (`@serwist/next`), web manifest, installability, and offline shell.
 - Clean architecture with a strict dependency rule: `domain ← application ← infrastructure ← apps/web`. Inner layers never import outer layers.
 - TypeScript strict everywhere. No `any` without a justified reason.
 - **No comments in code.** Names, types, and tests document intent. Reserve a rare comment only for non-obvious "why", never "what".
-- **Path aliases everywhere — never relative imports (`./`, `../`) for intra-package modules.** Each app uses `@/*` -> its own `./src/*`. Each shared package uses its OWN alias `@<pkg>/*` -> its `./src/*` (e.g. `@domain/*`, `@application/*`, `@infra/*`, `@i18n/*`) — a shared `@/` cannot be reused across packages because they ship raw source and are transpiled in the consumer's context, so the consumer's `@/` would shadow the package's. Cross-package imports use `@scope/<pkg>`. **Caveat (raw-source packages):** because packages ship raw source, every consumer (app or package) must declare in its own `tsconfig.paths` the alias of EVERY package it transitively loads (e.g. `apps/web` declares `@domain/*`, `@application/*`, `@infra/*`, `@i18n/*`; `infrastructure` declares `@infra/*` + `@application/*` + `@domain/*`). Each package/app also needs `vite-tsconfig-paths` in its `vitest.config.ts` so tests resolve the aliases (`tsx` and Next resolve them from tsconfig automatically). See `references/architecture-and-conventions.md` -> "Path aliases".
+- **Path aliases everywhere: never relative imports (`./`, `../`) for intra-package modules.** Each app uses `@/*` -> its own `./src/*`. Each shared package uses its OWN alias `@<pkg>/*` -> its `./src/*` (e.g. `@domain/*`, `@application/*`, `@infra/*`, `@i18n/*`): a shared `@/` cannot be reused across packages because they ship raw source and are transpiled in the consumer's context, so the consumer's `@/` would shadow the package's. Cross-package imports use `@scope/<pkg>`. **Caveat (raw-source packages):** because packages ship raw source, every consumer (app or package) must declare in its own `tsconfig.paths` the alias of EVERY package it transitively loads (e.g. `apps/web` declares `@domain/*`, `@application/*`, `@infra/*`, `@i18n/*`; `infrastructure` declares `@infra/*` + `@application/*` + `@domain/*`). Each package/app also needs `vite-tsconfig-paths` in its `vitest.config.ts` so tests resolve the aliases (`tsx` and Next resolve them from tsconfig automatically). See `references/architecture-and-conventions.md` -> "Path aliases".
 - **One folder per React component**, named after it (PascalCase). The component is `<Name>Component.tsx`; split types/styles/logic into sibling `<Name>Component.types.ts` / `.styles.ts` / `.rules.ts` and colocate `<Name>Component.test.tsx`. Never flat files in one folder, never component + types + styles mixed in a single file. See `references/architecture-and-conventions.md` → "Component file structure".
 - Named exports only (default export only for Next.js pages/route segments).
 - Validation at every boundary with **Zod**. Types are inferred from schemas.
@@ -33,7 +33,7 @@ Read what the user described. If essential facts are missing, ask a SHORT batch 
 - **Project name / slug** (used for package scope `@<slug>/*` and the repo folder).
 - **One-line description** of what it does and who uses it.
 - **Core domain entities** (best guess from the idea is fine; confirm 3-6 main ones).
-- **Locales**: confirm the locale set (always ≥2; default `en` + `pt-BR`). i18n and PWA are always on — do not ask whether to include them, only their specifics (locale list, app name/manifest details).
+- **Locales**: confirm the locale set (always ≥2; default `en` + `pt-BR`). i18n and PWA are always on: do not ask whether to include them, only their specifics (locale list, app name/manifest details).
 - **Integrations needed** beyond the defaults: auth (email+password / Google OAuth / both), billing (Stripe / Asaas / none), AI (Vercel AI Gateway / none), WhatsApp, Google Calendar, file storage (Vercel Blob), rate limiting (Upstash).
 - **Architecture shape** if the idea looks small: default is the monorepo clean arch; offer the single Next.js app variant only for clearly small/MVP scopes (see `references/architecture-and-conventions.md` → "Single-app variant").
 
@@ -56,7 +56,7 @@ Read the reference files as needed (they hold the exact, copy-pasteable patterns
 4. **`packages/application`**: `ports/`, `errors/`, `dtos/` (Zod), `mappers/`, `use-cases/` (factory `makeXxx`), and `testing/` fakes (in-memory repos, FixedClock, SequentialIdGenerator). → `references/code-templates.md`
 5. **`packages/infrastructure`**: `prisma/schema.prisma`, Prisma repositories + record mappers, `prisma-unit-of-work.ts`, Resend email sender (+ console fallback), id/clock/crypto adapters, and any chosen integration adapters. → `references/code-templates.md`
 6. **`apps/web`**: Next.js App Router, `src/server/container.ts` (composition root), `src/server/api/` (respond, errors, authenticate, rate-limit), versioned routes under `app/api/v1/`, React Query hooks in `src/lib/api/`, env parsing in `src/env.ts`. → `references/code-templates.md`
-7. **`packages/i18n`** (always) — typed catalogs for every locale (≥2) + Accept-Language detection + `getMessages(locale)`; wire the app's locale provider. **`packages/ui`** if the project needs a shared design system. **PWA** (always) — `@serwist/next` service worker, `manifest.webmanifest`, icons, offline fallback.
+7. **`packages/i18n`** (always): typed catalogs for every locale (≥2) + Accept-Language detection + `getMessages(locale)`; wire the app's locale provider. **`packages/ui`** if the project needs a shared design system. **PWA** (always): `@serwist/next` service worker, `manifest.webmanifest`, icons, offline fallback.
 8. **Tooling**: `simple-git-hooks` (pre-push: `pnpm check`), `lint-staged`, `commitlint`, and `.github/workflows/ci.yml` (lint, typecheck, format, coverage, build, audit; integration + e2e jobs with a Postgres service). → `references/testing.md`
 9. **Docs** (first-class, not an afterthought): a root `CLAUDE.md` (agent-facing guide) and a `docs/` folder with at least `architecture.md`, `conventions.md`, and `deployment.md` (add `docs/design/` when there is a design reference). Link them from the `README.md`. Cover the product/pipeline, the layers + dependency rule, the conventions (imports, components, testing, git), how to run, how to deploy, the env vars, and the non-obvious gotchas. → `references/architecture-and-conventions.md` → "Project documentation".
 
@@ -70,12 +70,12 @@ Build at least ONE complete vertical slice (entity → use case → port → Pri
 
 ## Reference files
 
-Read these on demand — they contain the exact patterns and code. Do not duplicate their content from memory; open them.
+Read these on demand: they contain the exact patterns and code. Do not duplicate their content from memory; open them.
 
-- **`references/architecture-and-conventions.md`** — the dependency rule, each layer's responsibility, naming, imports, exports, no-comments rule, multi-tenancy, error hierarchy, and the single-app (Obra Nova style) variant.
-- **`references/stack-and-configs.md`** — exact dependency list with known-good versions, plus every config file (`tsconfig.base.json`, `turbo.json`, `pnpm-workspace.yaml`, ESLint flat config, Prettier, `next.config`, the Vitest 95% factory, Prisma setup, scripts, git hooks).
-- **`references/code-templates.md`** — copy-pasteable templates: domain entity (factory + restore + mutators + toJSON), value objects, guard, use-case factory, port interfaces, Prisma repository + record mapper, unit of work, DTO + mapper, API route handler, `respond.ts`/`errors.ts`/`authenticate.ts`, composition-root container, Zod env parsing, Resend email sender.
-- **`references/testing.md`** — testing philosophy, the colocated layout, fakes vs integration vs e2e, the 95% gate, coverage exclusions, example tests per layer, and the CI workflow.
+- **`references/architecture-and-conventions.md`**: the dependency rule, each layer's responsibility, naming, imports, exports, no-comments rule, multi-tenancy, error hierarchy, and the single-app (Obra Nova style) variant.
+- **`references/stack-and-configs.md`**: exact dependency list with known-good versions, plus every config file (`tsconfig.base.json`, `turbo.json`, `pnpm-workspace.yaml`, ESLint flat config, Prettier, `next.config`, the Vitest 95% factory, Prisma setup, scripts, git hooks).
+- **`references/code-templates.md`**: copy-pasteable templates: domain entity (factory + restore + mutators + toJSON), value objects, guard, use-case factory, port interfaces, Prisma repository + record mapper, unit of work, DTO + mapper, API route handler, `respond.ts`/`errors.ts`/`authenticate.ts`, composition-root container, Zod env parsing, Resend email sender.
+- **`references/testing.md`**: testing philosophy, the colocated layout, fakes vs integration vs e2e, the 95% gate, coverage exclusions, example tests per layer, and the CI workflow.
 
 ## Defaults at a glance
 

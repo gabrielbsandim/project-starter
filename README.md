@@ -1,6 +1,6 @@
 # project-starter
 
-A Claude Code skill (`/new-project`) that scaffolds a new full-stack project following a single, opinionated standard — clean architecture, strict TypeScript, 95% test coverage, English-only code and docs, i18n and PWA from day one.
+A Claude Code skill (`/new-project`) that scaffolds a new full-stack project following a single, opinionated standard: clean architecture, strict TypeScript, 95% test coverage, English-only code and docs, i18n and PWA from day one.
 
 The standard is distilled from three production projects: **Obra Nova**, **Life Deck**, and **WPP Wizard**.
 
@@ -33,18 +33,18 @@ Dependency rule: `domain ← application ← infrastructure ← apps/web`.
 ### Always on
 
 - **English** for all code, identifiers, file names, docs and commits
-- **i18n** — multi-locale message catalogs (default `en` + `pt-BR`); no hardcoded user-facing strings
-- **PWA** — `@serwist/next` service worker + web manifest
+- **i18n**: multi-locale message catalogs (default `en` + `pt-BR`); no hardcoded user-facing strings
+- **PWA**: `@serwist/next` service worker + web manifest
 
 A lighter single-Next.js-app variant (Obra Nova style) is documented for small / MVP scopes.
 
 ## Layout
 
-- `SKILL.md` — the skill entry point: workflow, non-negotiables, defaults
-- `references/architecture-and-conventions.md` — layers, naming, imports, error handling, single-app variant
-- `references/stack-and-configs.md` — dependencies and every config file
-- `references/code-templates.md` — copy-pasteable patterns for every layer (incl. i18n + PWA)
-- `references/testing.md` — testing philosophy, examples per layer, CI workflow
+- `SKILL.md`: the skill entry point: workflow, non-negotiables, defaults
+- `references/architecture-and-conventions.md`: layers, naming, imports, error handling, single-app variant
+- `references/stack-and-configs.md`: dependencies and every config file
+- `references/code-templates.md`: copy-pasteable patterns for every layer (incl. i18n + PWA)
+- `references/testing.md`: testing philosophy, examples per layer, CI workflow
 
 ## Install
 

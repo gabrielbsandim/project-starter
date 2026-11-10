@@ -114,7 +114,7 @@ packages:
 
 `packages/config/tsconfig/base.json` extends this. `react-library.json` adds `"lib": ["ES2022","DOM","DOM.Iterable"]`, `"jsx": "react-jsx"`. `nextjs.json` adds Next plugin + `"jsx": "preserve"`, `"noEmit": true`, and the `@/*` path. Each package's `tsconfig.json` extends the matching preset; `apps/web` adds `"paths": { "@/*": ["./src/*"] }`.
 
-## ESLint flat config — `packages/config/eslint/index.js`
+## ESLint flat config: `packages/config/eslint/index.js`
 ```js
 import js from '@eslint/js'
 import tseslint from 'typescript-eslint'
@@ -147,7 +147,7 @@ export default [
 ]
 ```
 
-## Prettier — `.prettierrc.json`
+## Prettier: `.prettierrc.json`
 ```json
 {
   "singleQuote": true,
@@ -158,9 +158,9 @@ export default [
   "plugins": ["prettier-plugin-tailwindcss"]
 }
 ```
-(Life Deck uses `printWidth: 80` + `arrowParens: "avoid"`. Either is fine — be consistent. Default to 100.)
+(Life Deck uses `printWidth: 80` + `arrowParens: "avoid"`. Either is fine: be consistent. Default to 100.)
 
-## Vitest 95% factory — `packages/config/vitest/base.ts`
+## Vitest 95% factory: `packages/config/vitest/base.ts`
 ```ts
 import type { ViteUserConfig } from 'vitest/config'
 
@@ -250,11 +250,11 @@ const nextConfig = {
 }
 export default withSerwist(nextConfig)
 ```
-- **Add `dotenv` as a devDependency of `apps/web`** (pnpm is strict — it won't resolve a transitive one). Without the root-`.env` load, `getServerEnv()` throws a ZodError with every var `undefined` on the first request.
+- **Add `dotenv` as a devDependency of `apps/web`** (pnpm is strict: it won't resolve a transitive one). Without the root-`.env` load, `getServerEnv()` throws a ZodError with every var `undefined` on the first request.
 - **Beware Next.js dev's misleading error.** When a route throws (e.g. that ZodError), Next 16's dev logger can crash with `TypeError: Cannot set property message of [object Object] which has only a getter`, surfacing as an `unhandledRejection` + empty-body 500 that MASKS the real error. If you see it, wrap the route in a manual `try/catch` and log `err.stack` to reveal the true cause.
 - Add a CSP header for production. If native modules are used (`@node-rs/argon2`), add them to `serverExternalPackages` too.
 
-### `apps/web` scripts — Serwist needs `--webpack`
+### `apps/web` scripts: Serwist needs `--webpack`
 Next.js 16 defaults `next dev`/`next build` to Turbopack. The `@serwist/next` PWA plugin injects a webpack config, so Turbopack errors ("using Turbopack, with a `webpack` config and no `turbopack` config") and the process exits. Pin both scripts to webpack so dev matches build:
 ```json
 "dev": "next dev --webpack",
@@ -266,7 +266,7 @@ Next.js 16 defaults `next dev`/`next build` to Turbopack. The `@serwist/next` PW
 export default { plugins: { '@tailwindcss/postcss': {} } }
 ```
 
-## Prisma setup — `packages/infrastructure`
+## Prisma setup: `packages/infrastructure`
 `prisma/schema.prisma` header:
 ```prisma
 generator client { provider = "prisma-client-js" }

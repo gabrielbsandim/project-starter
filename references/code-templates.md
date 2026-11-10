@@ -1,6 +1,6 @@
 # Code Templates
 
-Copy-pasteable patterns. Replace `<slug>`, `Task`, etc. with real names. No comments in real code — the prose here is guidance only.
+Copy-pasteable patterns. Replace `<slug>`, `Task`, etc. with real names. No comments in real code: the prose here is guidance only.
 
 ## Domain: shared
 
@@ -487,7 +487,7 @@ export function toErrorResponse(error: unknown): Response {
 }
 ```
 
-`apps/web/src/server/api/authenticate.ts` — `authenticateRequest(request)` resolves a `Principal` from a session cookie or API key; `requireScope(request, scope)` returns `{ userId }` or a `fail(...)` Response, and applies rate limiting.
+`apps/web/src/server/api/authenticate.ts`: `authenticateRequest(request)` resolves a `Principal` from a session cookie or API key; `requireScope(request, scope)` returns `{ userId }` or a `fail(...)` Response, and applies rate limiting.
 
 ## apps/web: route handler
 
@@ -583,7 +583,7 @@ export function isLocale(value: string): value is Locale {
 }
 ```
 
-`packages/i18n/src/messages/types.ts` — the typed shape every catalog must satisfy.
+`packages/i18n/src/messages/types.ts`: the typed shape every catalog must satisfy.
 ```ts
 export interface Messages {
   common: { appName: string; save: string; cancel: string }
@@ -592,7 +592,7 @@ export interface Messages {
 }
 ```
 
-`packages/i18n/src/messages/en.ts` and `pt-BR.ts` implement `Messages` (English is the source of truth; every other locale mirrors its keys). Keys are always present in all locales — `en` is the fallback.
+`packages/i18n/src/messages/en.ts` and `pt-BR.ts` implement `Messages` (English is the source of truth; every other locale mirrors its keys). Keys are always present in all locales: `en` is the fallback.
 
 `packages/i18n/src/index.ts`
 ```ts
@@ -615,7 +615,7 @@ export { SUPPORTED_LOCALES, DEFAULT_LOCALE, isLocale, type Locale } from './loca
 export type { Messages } from './messages/types'
 ```
 
-Server usage (route/handler): `const messages = getMessages(parseAcceptLanguage(request.headers.get('accept-language')))`. API error responses pull copy from `messages.errors.*`. Client usage: a `MessagesProvider` puts the resolved catalog in context; a `useMessages()` hook reads it. **No user-facing string is hardcoded** — it always comes from a catalog.
+Server usage (route/handler): `const messages = getMessages(parseAcceptLanguage(request.headers.get('accept-language')))`. API error responses pull copy from `messages.errors.*`. Client usage: a `MessagesProvider` puts the resolved catalog in context; a `useMessages()` hook reads it. **No user-facing string is hardcoded**: it always comes from a catalog.
 
 ## PWA (always included)
 

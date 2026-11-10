@@ -159,7 +159,7 @@ vi.mock('next/navigation', () => ({
 }))
 ```
 
-## CI — `.github/workflows/ci.yml`
+## CI: `.github/workflows/ci.yml`
 
 ```yaml
 name: CI
