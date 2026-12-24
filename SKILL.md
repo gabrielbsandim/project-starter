@@ -58,13 +58,15 @@ Read the reference files as needed (they hold the exact, copy-pasteable patterns
 6. **`apps/web`**: Next.js App Router, `src/server/container.ts` (composition root), `src/server/api/` (respond, errors, authenticate, rate-limit), versioned routes under `app/api/v1/`, React Query hooks in `src/lib/api/`, env parsing in `src/env.ts`. → `references/code-templates.md`
 7. **`packages/i18n`** (always): typed catalogs for every locale (≥2) + Accept-Language detection + `getMessages(locale)`; wire the app's locale provider. **`packages/ui`** if the project needs a shared design system. **PWA** (always): `@serwist/next` service worker, `manifest.webmanifest`, icons, offline fallback.
 8. **Tooling**: `simple-git-hooks` (pre-push: `pnpm check`), `lint-staged`, `commitlint`, and `.github/workflows/ci.yml` (lint, typecheck, format, coverage, build, audit; integration + e2e jobs with a Postgres service). → `references/testing.md`
+   **Guards** (always): layer boundaries, secrets scan, Dependabot and the task-funnel config. → `references/repository-guards.md`
 9. **Docs** (first-class, not an afterthought): a root `CLAUDE.md` (agent-facing guide) and a `docs/` folder with at least `architecture.md`, `conventions.md`, and `deployment.md` (add `docs/design/` when there is a design reference). Link them from the `README.md`. Cover the product/pipeline, the layers + dependency rule, the conventions (imports, components, testing, git), how to run, how to deploy, the env vars, and the non-obvious gotchas. → `references/architecture-and-conventions.md` → "Project documentation".
 
 Build at least ONE complete vertical slice (entity → use case → port → Prisma repo → API route → React Query hook → tests at every layer) so the project is provably working and sets the pattern for everything else.
 
 ### 4. Verify
 - `pnpm install`
-- `pnpm check` (lint + typecheck + format:check + test:coverage) must pass, with coverage ≥ 95% on the scaffolded code.
+- `pnpm check` (lint + typecheck + format:check + boundaries + test:coverage) must pass, with coverage ≥ 95% on the scaffolded code.
+- `pnpm boundaries` must fail when `packages/domain/src/index.ts` imports the application package; undo the import after seeing it fail. `kit config check` must end in `ok` once the remote exists.
 - Confirm the docs exist and are accurate: `CLAUDE.md` + `docs/` are present, link from the README, and match what was actually scaffolded.
 - Report exactly what was created and what the next steps are (e.g. provision Neon DB, set `.env`, run `pnpm db:migrate`).
 
@@ -76,6 +78,7 @@ Read these on demand: they contain the exact patterns and code. Do not duplicate
 - **`references/stack-and-configs.md`**: exact dependency list with known-good versions, plus every config file (`tsconfig.base.json`, `turbo.json`, `pnpm-workspace.yaml`, ESLint flat config, Prettier, `next.config`, the Vitest 95% factory, Prisma setup, scripts, git hooks).
 - **`references/code-templates.md`**: copy-pasteable templates: domain entity (factory + restore + mutators + toJSON), value objects, guard, use-case factory, port interfaces, Prisma repository + record mapper, unit of work, DTO + mapper, API route handler, `respond.ts`/`errors.ts`/`authenticate.ts`, composition-root container, Zod env parsing, Resend email sender.
 - **`references/testing.md`**: testing philosophy, the colocated layout, fakes vs integration vs e2e, the 95% gate, coverage exclusions, example tests per layer, and the CI workflow.
+- **`references/repository-guards.md`**: layer boundaries (dependency-cruiser), the secrets scan (gitleaks), Dependabot, and the task-funnel config.
 
 ## Defaults at a glance
 

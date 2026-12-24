@@ -7,7 +7,7 @@ domain  ←  application  ←  infrastructure  ←  apps/web
 (pure)     (use cases)     (adapters/IO)       (delivery)
 ```
 
-Each arrow means "depends on". Inner layers NEVER import outer layers. The domain knows nothing about Prisma, Next.js, Resend, or HTTP. This is enforced by package boundaries in the monorepo and by review in the single-app variant.
+Each arrow means "depends on". Inner layers NEVER import outer layers. The domain knows nothing about Prisma, Next.js, Resend, or HTTP. In the monorepo dependency-cruiser enforces it (`repository-guards.md`); in the single-app variant, review does.
 
 ### Layer responsibilities
 

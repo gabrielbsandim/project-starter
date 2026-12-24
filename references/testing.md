@@ -161,6 +161,8 @@ vi.mock('next/navigation', () => ({
 
 ## CI: `.github/workflows/ci.yml`
 
+Add the `secrets` job from `repository-guards.md`.
+
 ```yaml
 name: CI
 on:
@@ -179,6 +181,7 @@ jobs:
       - run: pnpm lint
       - run: pnpm typecheck
       - run: pnpm format:check
+      - run: pnpm boundaries
       - run: pnpm test:coverage
       - run: pnpm build
       - run: pnpm audit --prod --audit-level high

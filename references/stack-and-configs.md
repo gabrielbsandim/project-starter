@@ -7,7 +7,7 @@ Replace `<slug>` with the project's package scope (e.g. `lifedeck`). Install the
 ### Root (dev, repo-wide tooling)
 ```
 turbo@^2  prettier@^3  prettier-plugin-tailwindcss  simple-git-hooks  lint-staged
-@commitlint/cli  @commitlint/config-conventional  typescript@^5.7  eslint@^9
+@commitlint/cli  @commitlint/config-conventional  typescript@^5.7  eslint@^9  dependency-cruiser@^18
 ```
 
 ### `packages/config` (presets, consumed by every package)
@@ -49,9 +49,10 @@ packages:
     "typecheck": "turbo run typecheck",
     "test": "turbo run test",
     "test:coverage": "turbo run test:coverage",
+    "boundaries": "depcruise packages apps --config .dependency-cruiser.cjs",
     "format": "prettier . --write",
     "format:check": "prettier . --check",
-    "check": "pnpm run lint && pnpm run typecheck && pnpm run format:check && pnpm run test:coverage",
+    "check": "pnpm run lint && pnpm run typecheck && pnpm run format:check && pnpm run boundaries && pnpm run test:coverage",
     "prepare": "simple-git-hooks"
   },
   "simple-git-hooks": {
