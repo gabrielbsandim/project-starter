@@ -86,10 +86,10 @@ Read these on demand: they contain the exact patterns and code. Do not duplicate
 - **Framework**: Next.js 16 (App Router) + React 19.
 - **Language**: TypeScript strict (`noUncheckedIndexedAccess`, `noImplicitOverride`, `noUnusedLocals`, `noUnusedParameters`, `verbatimModuleSyntax`).
 - **DB**: Prisma 7 + Neon adapter. Models PascalCase singular, tables `snake_case` plural via `@@map`, fields `camelCase` via `@map`.
-- **Validation**: Zod 3.25+. **Email**: Resend. **Styling**: Tailwind 4.
+- **Validation**: Zod 4. **Email**: Resend. **Styling**: Tailwind 4.
 - **Tests**: Vitest 4 + `@vitest/coverage-v8` (95%) + Testing Library + Playwright (e2e).
 - **Lint/format**: ESLint 9 flat config + Prettier (`singleQuote`, no semicolons, `trailingComma: all`, `printWidth: 100`).
 - **Always on**: English-only source/docs; **i18n** (`packages/i18n`, ≥2 locales, default `en`+`pt-BR`); **PWA** (`@serwist/next` + web manifest).
 - **Optional integrations** wired conditionally in the container: Google OAuth (`arctic`/`google-auth-library`), billing (Stripe/Asaas), AI (Vercel AI Gateway), WhatsApp (Meta Cloud API), Upstash rate limiting, Vercel Blob storage, Sentry.
 
-Always install the latest stable versions at scaffold time (verify via Context7/npm); the versions in the reference files are the known-good baseline, not a ceiling.
+Install the newest release inside each major listed in `references/stack-and-configs.md` (verify via Context7/npm). Do not jump to a newer major while scaffolding: the snippets are written for the listed one.

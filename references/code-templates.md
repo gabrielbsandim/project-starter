@@ -150,7 +150,7 @@ export class ForbiddenError extends Error {
 import { z } from 'zod'
 
 export const createTaskSchema = z.object({
-  listId: z.string().uuid(),
+  listId: z.uuid(),
   title: z.string().trim().min(1).max(280),
 })
 export type CreateTaskInput = z.infer<typeof createTaskSchema>
@@ -282,16 +282,29 @@ export type { UnitOfWork } from './ports/unit-of-work'
 
 ## Infrastructure: Prisma client + adapter
 
+`packages/infrastructure/src/database/runtime-adapter.ts`
+```ts
+import { PrismaNeon } from '@prisma/adapter-neon'
+import { PrismaPg } from '@prisma/adapter-pg'
+
+// The Neon driver talks to Neon's own proxy, so it cannot reach a plain Postgres.
+export function createRuntimeAdapter(connectionString: string): PrismaNeon | PrismaPg {
+  const { hostname } = new URL(connectionString)
+  if (hostname.endsWith('.neon.tech')) return new PrismaNeon({ connectionString })
+  return new PrismaPg({ connectionString })
+}
+```
+
 `packages/infrastructure/src/database/prisma-client.ts`
 ```ts
 import { PrismaClient } from '@prisma/client'
-import { PrismaNeon } from '@prisma/adapter-neon'
+import { createRuntimeAdapter } from './runtime-adapter'
 
 const globalForPrisma = globalThis as unknown as { prisma?: PrismaClient }
 
 export function getPrismaClient(connectionString: string): PrismaClient {
   if (globalForPrisma.prisma) return globalForPrisma.prisma
-  const adapter = new PrismaNeon({ connectionString })
+  const adapter = createRuntimeAdapter(connectionString)
   const client = new PrismaClient({
     adapter,
     log: process.env.NODE_ENV === 'development' ? ['query', 'error', 'warn'] : ['error'],
@@ -428,18 +441,18 @@ export class ConsoleEmailSender implements EmailSender {
 ```ts
 import { z } from 'zod'
 
-const emptyAsUndefined = <T extends z.ZodTypeAny>(schema: T) =>
+const emptyAsUndefined = <T extends z.ZodType>(schema: T) =>
   z.preprocess((v) => (v === '' ? undefined : v), schema.optional())
 
 export const serverEnvSchema = z.object({
-  DATABASE_URL: z.string().url(),
-  DATABASE_URL_UNPOOLED: z.string().url(),
+  DATABASE_URL: z.url(),
+  DATABASE_URL_UNPOOLED: z.url(),
   SESSION_SECRET: z.string().min(32),
-  APP_URL: z.string().url().default('http://localhost:3000'),
+  APP_URL: z.url().default('http://localhost:3000'),
   CRON_SECRET: z.string().min(16),
   RESEND_KEY: emptyAsUndefined(z.string().min(1)),
   EMAIL_FROM: z.string().default('noreply@example.com'),
-  UPSTASH_REDIS_REST_URL: emptyAsUndefined(z.string().url()),
+  UPSTASH_REDIS_REST_URL: emptyAsUndefined(z.url()),
   UPSTASH_REDIS_REST_TOKEN: emptyAsUndefined(z.string().min(1)),
 })
 export type ServerEnv = z.infer<typeof serverEnvSchema>

@@ -1,13 +1,13 @@
 # Stack & Configs
 
-Replace `<slug>` with the project's package scope (e.g. `lifedeck`). Install the **latest stable** of each at scaffold time; the versions below are the known-good baseline from the reference projects.
+Replace `<slug>` with the project's package scope (e.g. `lifedeck`). Install the **newest release inside each major below**: these are the majors the live projects run. A newer major waits until one live project runs on it, because the snippets here are written for the listed one.
 
 ## Dependencies
 
 ### Root (dev, repo-wide tooling)
 ```
 turbo@^2  prettier@^3  prettier-plugin-tailwindcss  simple-git-hooks  lint-staged
-@commitlint/cli  @commitlint/config-conventional  typescript@^5.7  eslint@^9  dependency-cruiser@^18
+@commitlint/cli  @commitlint/config-conventional  typescript@^5.9  eslint@^9  dependency-cruiser@^18
 ```
 
 ### `packages/config` (presets, consumed by every package)
@@ -19,10 +19,10 @@ typescript-eslint  @eslint/js  globals  vitest@^4  @vitest/coverage-v8@^4
 Runtime: none. Dev: `@<slug>/config (workspace:*)`, `vitest`, `@vitest/coverage-v8`, `typescript`.
 
 ### `packages/application`
-Runtime: `@<slug>/domain (workspace:*)`, `zod@^3.25`. Dev: config + vitest + typescript.
+Runtime: `@<slug>/domain (workspace:*)`, `zod@^4`. Dev: config + vitest + typescript.
 
 ### `packages/infrastructure`
-Runtime: `@<slug>/application`, `@<slug>/domain`, `@prisma/client@^7`, `@prisma/adapter-neon@^7`, `@neondatabase/serverless`, `resend`. Plus per integration: `@node-rs/argon2` or `bcryptjs` (password hash), `jose` (JWT), `arctic` + `google-auth-library` (Google OAuth), `@upstash/ratelimit` + `@upstash/redis` (rate limit), `@vercel/blob` (storage), `ai` + provider (AI), `stripe` (billing). Dev: `prisma@^7`, `tsx`, config, vitest.
+Runtime: `@<slug>/application`, `@<slug>/domain`, `@prisma/client@^7`, `@prisma/adapter-neon@^7`, `@prisma/adapter-pg@^7`, `@neondatabase/serverless@^1`, `resend`. Plus per integration: `@node-rs/argon2` or `bcryptjs` (password hash), `jose` (JWT), `arctic` + `google-auth-library` (Google OAuth), `@upstash/ratelimit` + `@upstash/redis` (rate limit), `@vercel/blob` (storage), `ai` + provider (AI), `stripe` (billing). Dev: `prisma@^7`, `tsx`, config, vitest.
 
 ### `apps/web`
 Runtime: all `@<slug>/*` workspace packages (including `@<slug>/i18n`), `next@^16`, `react@^19`, `react-dom@^19`, `zod`, `@tanstack/react-query@^5`, and **always** `@serwist/next` + `serwist` (PWA). Optional: `@sentry/nextjs`, `@asteasolutions/zod-to-openapi` + `@scalar/api-reference` (OpenAPI docs), `sonner` (toasts), `@dnd-kit/*`, `recharts`, `framer-motion`.
@@ -135,6 +135,9 @@ export const baseConfig = [
       '@typescript-eslint/consistent-type-imports': 'error',
       'no-console': ['warn', { allow: ['warn', 'error'] }],
       'no-empty': ['error', { allowEmptyCatch: true }],
+      'no-else-return': ['error', { allowElseIf: false }],
+      'no-nested-ternary': 'error',
+      'max-depth': ['error', 2],
     },
   },
 ]
@@ -192,6 +195,8 @@ export function createVitestConfig(options: CreateVitestConfigOptions = {}): Vit
       coverage: {
         provider: 'v8',
         reporter: ['text', 'html', 'lcov'],
+        // Without this a red run skips the report and every threshold with it.
+        reportOnFailure: true,
         include: coverageInclude,
         exclude: coverageExclude,
         thresholds: { ...DEFAULT_THRESHOLD, ...threshold },
@@ -270,22 +275,40 @@ export default { plugins: { '@tailwindcss/postcss': {} } }
 ## Prisma setup: `packages/infrastructure`
 `prisma/schema.prisma` header:
 ```prisma
-generator client { provider = "prisma-client-js" }
-datasource db {
-  provider  = "postgresql"
-  url       = env("DATABASE_URL")
-  directUrl = env("DATABASE_URL_UNPOOLED")
+generator client {
+  provider = "prisma-client-js"
 }
+
+datasource db {
+  provider = "postgresql"
+}
+```
+Prisma 7 rejects `url` and `directUrl` in the schema. The connection for migrations lives in `prisma.config.ts`, beside the package's `package.json`:
+```ts
+import { defineConfig } from 'prisma/config'
+
+try {
+  process.loadEnvFile('../../.env')
+} catch {
+  // No .env file: variables come from the environment (CI, hosting).
+}
+
+// Migrations take a session lock, which leaks on a pooled connection: use the direct URL.
+export default defineConfig({
+  schema: 'prisma/schema.prisma',
+  migrations: { seed: 'tsx prisma/seed.ts' },
+  datasource: { url: process.env.DATABASE_URL_UNPOOLED || process.env.DATABASE_URL || '' },
+})
 ```
 Scripts in `packages/infrastructure/package.json`:
 ```json
 {
   "scripts": {
-    "postinstall": "prisma generate --schema prisma/schema.prisma",
-    "db:generate": "prisma generate --schema prisma/schema.prisma",
-    "db:migrate": "prisma migrate dev --schema prisma/schema.prisma",
-    "db:deploy": "prisma migrate deploy --schema prisma/schema.prisma",
-    "db:push": "prisma db push --schema prisma/schema.prisma",
+    "postinstall": "prisma generate",
+    "db:generate": "prisma generate",
+    "db:migrate": "prisma migrate dev",
+    "db:deploy": "prisma migrate deploy",
+    "db:push": "prisma db push",
     "db:seed": "tsx prisma/seed.ts",
     "test": "vitest run",
     "test:coverage": "vitest run --coverage",
@@ -293,7 +316,14 @@ Scripts in `packages/infrastructure/package.json`:
   }
 }
 ```
-`DATABASE_URL` = pooled (runtime), `DATABASE_URL_UNPOOLED` = direct (migrations). The Prisma client uses `@prisma/adapter-neon` (see code-templates → prisma client).
+Commit the first migration with the scaffold, because CI runs `db:deploy` and an empty `prisma/migrations` leaves the test database without tables. Without a database at hand:
+```bash
+mkdir -p prisma/migrations/0_init
+pnpm exec prisma migrate diff --from-empty --to-schema prisma/schema.prisma --script > prisma/migrations/0_init/migration.sql
+printf 'provider = "postgresql"\n' > prisma/migrations/migration_lock.toml
+```
+
+`DATABASE_URL` = pooled (runtime), `DATABASE_URL_UNPOOLED` = direct (migrations). The runtime uses `@prisma/adapter-neon` on Neon and `@prisma/adapter-pg` on any other Postgres, such as the CI container (see code-templates → prisma client).
 
 ## `.env.example`
 List every variable the chosen integrations need, e.g.:
