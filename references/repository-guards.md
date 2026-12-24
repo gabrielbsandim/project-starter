@@ -166,14 +166,18 @@ updates:
     directory: /
     schedule:
       interval: monthly
-    open-pull-requests-limit: 3
     commit-message:
       prefix: chore
-      include: scope
     groups:
       minor-and-patch:
         update-types: [minor, patch]
+    ignore:
+      - dependency-name: '*'
+        update-types: ['version-update:semver-major']
 ```
+
+Majors are ignored on purpose: each one is a task of its own. Life Deck ran without this and got
+14 pull requests in 20 days, of which 1 was merged.
 
 Also turn on, once, in the repository settings: Dependabot alerts and security updates. Those
 open a pull request as soon as a flaw is published, outside the monthly schedule.

@@ -168,14 +168,18 @@ name: CI
 on:
   push: { branches: [main] }
   pull_request: { branches: [main] }
-concurrency: { group: ci-${{ github.ref }}, cancel-in-progress: true }
+permissions: { contents: read }
+# On main the run finishes: cancelling it could stop a migration halfway.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 jobs:
   verify:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@v7
         with: { node-version: 24, cache: pnpm }
       - run: pnpm install --frozen-lockfile
       - run: pnpm lint
@@ -198,12 +202,12 @@ jobs:
       DATABASE_URL: postgresql://app:app@localhost:5432/app_test
       DATABASE_URL_UNPOOLED: postgresql://app:app@localhost:5432/app_test
     steps:
-      - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@v7
         with: { node-version: 24, cache: pnpm }
       - run: pnpm install --frozen-lockfile
-      - run: pnpm --filter @<slug>/infrastructure run db:push
+      - run: pnpm --filter @<slug>/infrastructure run db:deploy
       - run: pnpm --filter @<slug>/infrastructure run test:integration
   e2e:
     runs-on: ubuntu-latest
@@ -218,12 +222,12 @@ jobs:
       DATABASE_URL: postgresql://app:app@localhost:5432/app_e2e
       DATABASE_URL_UNPOOLED: postgresql://app:app@localhost:5432/app_e2e
     steps:
-      - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@v7
         with: { node-version: 24, cache: pnpm }
       - run: pnpm install --frozen-lockfile
-      - run: pnpm --filter @<slug>/infrastructure run db:push
+      - run: pnpm --filter @<slug>/infrastructure run db:deploy
       - run: pnpm build
       - run: pnpm --filter @<slug>/web exec playwright install --with-deps chromium
       - run: pnpm --filter @<slug>/web run test:e2e
